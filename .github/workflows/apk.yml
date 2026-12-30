@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q Oxide-android.zip
+      - run: unzip -q "Oxide-android (2).zip"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: dtolnay/rust-toolchain@stable
