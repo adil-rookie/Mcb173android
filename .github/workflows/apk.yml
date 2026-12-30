@@ -1,0 +1,29 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q Oxide-android.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { toolchain: '1.97.1', targets: aarch64-linux-android }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - run: cargo install cargo-ndk --version 3.5.4 --locked
+      - working-directory: Oxide-main
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk --target arm64-v8a --platform 26 rustc --release --package oxide-client --lib --crate-type cdylib
+          libs=android/app/src/main/jniLibs/arm64-v8a
+          mkdir -p "$libs"
+          cp target/aarch64-linux-android/release/liboxide_client.so "$libs/"
+          cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$libs/"
+          gradle -p android :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oxide-android
+          path: Oxide-main/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
